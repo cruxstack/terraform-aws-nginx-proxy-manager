@@ -1,5 +1,6 @@
 # ====================================================================== npm ===
 
+# tflint-ignore: terraform_unused_declarations
 variable "npm_verison" {
   type        = string
   description = "The runtime version of nginx proxy manager (npm)."
