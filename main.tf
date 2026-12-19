@@ -192,7 +192,7 @@ resource "aws_eip" "this" {
 
 module "eip_manager" {
   source  = "cruxstack/eip-manager/aws"
-  version = "0.1.0"
+  version = "0.3.5"
 
   enabled         = true
   attributes      = ["eip-manager"]
@@ -278,6 +278,8 @@ resource "aws_iam_instance_profile" "this" {
 
   name = module.npm_label.id
   role = aws_iam_role.this[0].name
+
+  depends_on = [aws_iam_role_policy_attachments_exclusive.this, aws_iam_role_policy.this]
 }
 
 resource "aws_iam_role" "this" {
@@ -296,16 +298,31 @@ resource "aws_iam_role" "this" {
     }]
   })
 
-  managed_policy_arns = [
-    "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore",
-  ]
-
-  inline_policy {
-    name   = "access"
-    policy = data.aws_iam_policy_document.this[0].json
-  }
+  force_detach_policies = true
 
   tags = module.npm_label.tags
+}
+
+resource "aws_iam_role_policy_attachments_exclusive" "this" {
+  count = local.enabled ? 1 : 0
+
+  role_name   = aws_iam_role.this[0].name
+  policy_arns = ["arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"]
+}
+
+resource "aws_iam_role_policy" "this" {
+  count = local.enabled ? 1 : 0
+
+  name   = "access"
+  role   = aws_iam_role.this[0].name
+  policy = data.aws_iam_policy_document.this[0].json
+}
+
+resource "aws_iam_role_policies_exclusive" "this" {
+  count = local.enabled ? 1 : 0
+
+  role_name    = aws_iam_role.this[0].name
+  policy_names = [aws_iam_role_policy.this[0].name]
 }
 
 data "aws_iam_policy_document" "this" {
