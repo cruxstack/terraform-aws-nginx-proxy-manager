@@ -94,7 +94,7 @@ resource "random_string" "npm_random_suffix" {
 
 module "servers" {
   source  = "cloudposse/ec2-autoscale-group/aws"
-  version = "0.39.0"
+  version = "0.43.1"
 
   image_id                    = local.instance_image_id
   instance_type               = "t3.nano"
@@ -190,7 +190,7 @@ resource "aws_eip" "this" {
 
 module "eip_manager" {
   source  = "cruxstack/eip-manager/aws"
-  version = "0.1.0"
+  version = "0.3.2"
 
   enabled         = true
   attributes      = ["eip-manager"]
@@ -204,7 +204,7 @@ module "eip_manager" {
 
 module "security_group" {
   source  = "cloudposse/security-group/aws"
-  version = "0.4.0"
+  version = "2.2.0"
 
   vpc_id = var.vpc_id
   rules = [{
@@ -247,7 +247,7 @@ module "security_group" {
 
 module "s3_buckets" {
   source  = "cloudposse/s3-bucket/aws"
-  version = "4.0.1"
+  version = "4.15.0"
 
   acl                     = "private"
   force_destroy           = var.experimental_mode
