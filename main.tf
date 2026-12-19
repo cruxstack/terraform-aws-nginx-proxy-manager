@@ -2,7 +2,9 @@ locals {
   enabled = coalesce(var.enabled, true)
   name    = coalesce(var.name, module.this.name, "nginx-proxy-manager-${random_string.npm_random_suffix.result}")
 
-  aws_account_id   = var.aws_account_id != "" ? var.aws_account_id : try(data.aws_caller_identity.current[0].account_id, "")
+  # tflint-ignore: terraform_unused_declarations
+  aws_account_id = var.aws_account_id != "" ? var.aws_account_id : try(data.aws_caller_identity.current[0].account_id, "")
+  # tflint-ignore: terraform_unused_declarations
   aws_region_name  = var.aws_region_name != "" ? var.aws_region_name : try(data.aws_region.current[0].name, "")
   aws_kv_namespace = trim(coalesce(var.aws_kv_namespace, "nginx-proxy-manager/${module.npm_label.id}"), "/")
 
@@ -99,7 +101,7 @@ module "servers" {
   image_id                    = local.instance_image_id
   instance_type               = "t3.nano"
   health_check_type           = "EC2"
-  user_data_base64            = base64encode(data.template_cloudinit_config.this[0].rendered)
+  user_data_base64            = base64encode(data.cloudinit_config.this[0].rendered)
   associate_public_ip_address = true
 
   subnet_ids         = var.vpc_public_subnet_ids
@@ -150,7 +152,7 @@ module "servers" {
   context = module.npm_label.context
 }
 
-data "template_cloudinit_config" "this" {
+data "cloudinit_config" "this" {
   count = local.enabled ? 1 : 0
 
   gzip          = true
