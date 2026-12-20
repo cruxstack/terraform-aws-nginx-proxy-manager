@@ -1,55 +1,63 @@
-# Terraform Module: AWS Nginx Proxy Manager
+# terraform-aws-nginx-proxy-manager
 
-**THIS MODULE IS IN DEVELOPMENT AND IS NOT READY FOR PRODUCTION USE**
+Terraform module to deploy [Nginx Proxy Manager](https://nginxproxymanager.com)
+on a single EC2 instance. It is in development and not ready for production
+use.
 
-This Terraform module deploys a server running Nginx Proxy Manager (NPM).
+## Features
 
-### Features
-
-- **Integrated**: Works well with your existing infrastructure by following
-  CloudPosse's context and labeling patterns.
+- One instance in an Auto Scaling group, which replaces it if it fails
+- An Elastic IP that follows the instance, for stable DNS records
+- Proxy data and Let's Encrypt certificates kept in an S3 bucket
+- Optional Spot instances to cut cost
+- No SSH keys; shell access goes through Session Manager
+- Instance logs sent to CloudWatch Logs
 
 ## Usage
 
-Deploy it using the block below. For the first time deployments, it make take 10
-minutes before the web portal is available.
-
 ```hcl
 module "nginx_proxy_manager" {
-  source  = "cruxstack/nginx-proxy-manager/aws"
-  version = "x.x.x"
+  source = "github.com/cruxstack/terraform-aws-nginx-proxy-manager?ref=v0.x.x"
 
-  npm_verison           = "v2.10.4"
-  vpc_id                = "vpc-00000000000000"
-  vpc_public_subnet_ids = ["subnet-33333333333333", "subnet-44444444444444444", "subnet-55555555555555555"]
+  npm_verison           = "2.10.4"
+  vpc_id                = "vpc-0123456789abcdef0"
+  vpc_public_subnet_ids = ["subnet-0123456789abcdef0", "subnet-0fedcba9876543210"]
 }
 ```
 
+The first deploy can take about 10 minutes before the server answers. The
+security group opens only ports 80 and 443, so the admin console on port 81 is
+not exposed; reach it with Session Manager port forwarding. `npm_verison` is
+not used yet: the server always runs the `jc21/nginx-proxy-manager:latest`
+image.
+
+For test deploys, `experimental_mode` keeps logs 90 days instead of 180 and lets
+`terraform destroy` delete a bucket that still holds data.
+
+See [`examples/complete`](examples/complete) for a full setup.
+
 ## Inputs
 
-In addition to the variables documented below, this module includes several
-other optional variables (e.g., `name`, `tags`, etc.) provided by the
-`cloudposse/label/null` module. Please refer to its [documentation](https://registry.terraform.io/modules/cloudposse/label/null/latest)
-for more details on these variables.
+This module also accepts the [`cloudposse/label/null`](https://registry.terraform.io/modules/cloudposse/label/null/latest) context inputs, such as `name`, `tags` and `context`.
 
-| Name                    | Description                                                           | Type           | Default | Required |
-|-------------------------|-----------------------------------------------------------------------|----------------|---------|:--------:|
-| `npm_verison`           | The name of the parent DNS zone.                                      | `string`       | n/a     |   yes    |
-| `vpc_id`                | The ID of the VPC to deploy resources into.                           | `string`       | n/a     |   yes    |
-| `vpc_public_subnet_ids` | The IDs of the public subnets in the VPC to deploy resources into.    | `list(string)` | n/a     |   yes    |
-| `aws_region_name`       | The name of the AWS region.                                           | `string`       | `""`    |    no    |
-| `aws_account_id`        | The ID of the AWS account.                                            | `string`       | `""`    |    no    |
-| `aws_kv_namespace`      | The namespace or prefix for AWS SSM parameters and similar resources. | `string`       | `""`    |    no    |
+| Name | Description | Type | Default | Required |
+| --- | --- | --- | --- | --- |
+| `npm_verison` | The runtime version of nginx proxy manager (npm). | `string` | n/a | yes |
+| `vpc_id` | The ID of the VPC to deploy resources into. | `string` | n/a | yes |
+| `vpc_public_subnet_ids` | The IDs of the public subnets in the VPC to deploy resources into. | `list(string)` | n/a | yes |
+| `instance_spot_enabled` | Toggle to use spot instances. | `bool` | `false` | no |
+| `experimental_mode` | Toggle to enable a preset of settings such as log retention. | `bool` | `false` | no |
 
-### Outputs
+See the [registry](https://registry.terraform.io/modules/cruxstack/nginx-proxy-manager/aws/latest?tab=inputs)
+for every input.
 
-| Name                  | Description                                                      |
-|-----------------------|------------------------------------------------------------------|
-| `security_group_id`   | The ID of the security group created for the Teleport service.   |
-| `security_group_name` | The name of the security group created for the Teleport service. |
+## Outputs
 
-## Contributing
+| Name | Description |
+| --- | --- |
+| `security_group_id` | The ID of the security group created for the Nginx Proxy Manager server. |
+| `security_group_name` | The name of the security group created for the Nginx Proxy Manager server. |
 
-We welcome contributions to this project. For information on setting up a
-development environment and how to make a contribution, see [CONTRIBUTING](./CONTRIBUTING.md)
-documentation.
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).
