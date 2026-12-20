@@ -15,8 +15,9 @@ variable "experimental_mode" {
 # ----------------------------------------------------------------- instance ---
 
 variable "instance_sizes" {
-  type    = list(string)
-  default = ["t3.micro", "t3a.micro"]
+  type        = list(string)
+  description = "The EC2 instance types the server can run on, in order of preference for on-demand instances."
+  default     = ["t3.micro", "t3a.micro"]
 }
 
 variable "instance_spot_enabled" {
