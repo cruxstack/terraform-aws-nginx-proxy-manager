@@ -96,7 +96,7 @@ resource "random_string" "npm_random_suffix" {
 
 module "servers" {
   source  = "cloudposse/ec2-autoscale-group/aws"
-  version = "0.39.0"
+  version = "0.43.1"
 
   image_id                    = local.instance_image_id
   instance_type               = "t3.nano"
@@ -206,7 +206,12 @@ module "eip_manager" {
 
 module "security_group" {
   source  = "cloudposse/security-group/aws"
-  version = "0.4.0"
+  version = "2.2.0"
+
+  # keeps the existing security group; the module default would replace it
+  create_before_destroy = false
+  # already covered by the egress rule below
+  allow_all_egress = false
 
   vpc_id = var.vpc_id
   rules = [{
@@ -245,11 +250,27 @@ module "security_group" {
   context = module.npm_label.context
 }
 
+# security-group v2 renamed the rule resources
+moved {
+  from = module.security_group.aws_security_group_rule.keyed["egress"]
+  to   = module.security_group.aws_security_group_rule.dbc["egress"]
+}
+
+moved {
+  from = module.security_group.aws_security_group_rule.keyed["web-80"]
+  to   = module.security_group.aws_security_group_rule.dbc["web-80"]
+}
+
+moved {
+  from = module.security_group.aws_security_group_rule.keyed["web-443"]
+  to   = module.security_group.aws_security_group_rule.dbc["web-443"]
+}
+
 # =================================================================== storge ===
 
 module "s3_buckets" {
   source  = "cloudposse/s3-bucket/aws"
-  version = "4.0.1"
+  version = "4.15.0"
 
   acl                     = "private"
   force_destroy           = var.experimental_mode
